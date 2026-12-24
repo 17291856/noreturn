@@ -1,0 +1,51 @@
+# Three Redis and three Sentinels, the way the Redis documentation draws them, and a client beside each Redis.
+name = "redis-sentinel"
+promise = "a write that Redis acknowledged is still there after a failover"
+
+[machine]
+image = "docker.io/library/redis:7.4-alpine"
+cpus = 1
+memory_mib = 512
+forks = 3
+
+[machine.files]
+"/nr/redis.sh" = "redis.sh"
+"/nr/sentinel.sh" = "sentinel.sh"
+"/nr/redis-tool" = "../../build/redis-tool"
+
+[system]
+nodes = ["n1", "n2", "n3"]
+ready = ["/nr/redis-tool", "ready"]
+probe = ["/nr/redis-tool", "probe"]
+check = ["/nr/redis-tool", "check"]
+warm_ms = 1000        # How long the system runs once it is whole, before anything is done to it.
+settle_ms = 500
+patience_ms = 45000   # A Sentinel gives a master that came back about ten seconds before it makes it a replica.
+
+[system.env]
+DOWN_AFTER = "2000"
+# --env MIN_REPLICAS=1 --env MAX_LAG=1    the setup the Redis documentation gives against this: a master without replicas
+#                                         stops taking writes. It bounds the loss; it does not promise there is none.
+# --env WAIT_FOR=1                        a client that counts a write only once a replica has it, by WAIT.
+
+[[system.proc]]
+name = "redis"
+cmd = ["/nr/redis.sh"]
+
+[[system.proc]]
+name = "sentinel"
+cmd = ["/nr/sentinel.sh"]
+
+[[system.proc]]
+name = "writer"
+cmd = ["/nr/redis-tool", "write"]
+client = true
+
+[faults]
+acts = [
+    "split n1|n2,n3", "split n2|n1,n3", "split n3|n1,n2", "join",
+    "kill n1/redis", "kill n2/redis", "start n1", "start n2",
+    "pause n1/redis", "resume n1/redis", "slow n1 200",
+]
+dwell_ms = [500, 1500, 4000]
+depth = 4

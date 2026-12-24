@@ -1,0 +1,17 @@
+--- a/target/i386/tcg/fpu_helper.c
++++ b/target/i386/tcg/fpu_helper.c
+@@ -2508,7 +2508,13 @@
+          * Here the processor deasserts FERR#; in response, the chipset deasserts
+          * IGNNE#.
+          */
+-        cpu_clear_ignne();
++        /*
++         * IGNNE# belongs to the first processor. Changing its hflags2 from
++         * another vCPU's thread loses whatever that one is changing at the time.
++         */
++        if (env_cpu(env) == first_cpu) {
++            cpu_clear_ignne();
++        }
+     }
+ #endif
+ }

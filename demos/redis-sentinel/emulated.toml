@@ -1,0 +1,30 @@
+# The same system on a host that emulates its processor, where everything takes five to ten times as long as on a real
+# one: the patience of every part is stretched by about as much, so that slowness alone does not look like a fault.
+# Not needed, and not meant, for a cluster with /dev/kvm on real hardware.
+extends = "scenario.toml"
+
+[machine]
+forks = 2
+
+[system]
+warm_ms = 3000
+ready_ms = 240000
+probe_ms = 60000
+settle_ms = 2000
+patience_ms = 180000
+
+[system.env]
+DOWN_AFTER = "12000"
+ANSWER_MS = "20000"
+REPL_TIMEOUT = "60"
+TILT_TRIGGER = "30000"
+# Two Sentinels that notice within the same second each vote for themselves, and nobody is elected. Here a second is
+# short, and most cuts end that way. So one notices first and may ask for votes alone; it still needs two of the
+# three votes to take the master's place.
+QUORUM = "1"
+STAGGER = "5000"
+WRITE_EVERY_MS = "500"
+HZ = "1"
+
+[faults]
+dwell_ms = [5000, 15000, 40000]
